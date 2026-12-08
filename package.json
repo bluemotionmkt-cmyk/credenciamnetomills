@@ -1,31 +1,28 @@
 {
-  "name": "mills-seminovos-credenciamento",
+  "name": "doctor-prime-parceiros",
   "version": "1.0.0",
-  "private": true,
-  "description": "Credenciamento, identificação e captação de leads — Mills Seminovos",
-  "main": "server/index.js",
-  "engines": {
-    "node": ">=22.13"
-  },
+  "description": "Plataforma B2B de parceiros locais Doctor Prime — LP, QR codes, rastreamento, leads, conversões e comissões",
+  "main": "server.js",
   "scripts": {
-    "start": "node --no-warnings server/index.js",
-    "demo": "node --no-warnings scripts/demo.js",
-    "setup": "node --no-warnings scripts/setup.js",
-    "seed-demo": "node --no-warnings scripts/seed-demo.js",
-    "reset-password": "node --no-warnings scripts/reset-password.js",
-    "cert": "node --no-warnings scripts/cert.js",
-    "agent": "node print-agent/agent.js",
-    "test": "node --no-warnings scripts/test-api.js",
-    "demo-servidor": "node --no-warnings server/index.js --demo"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed:demo": "node scripts/seed-demo.js",
+    "create-admin": "node scripts/create-admin.js",
+    "test": "node --test --test-concurrency=1 test/e2e.test.js"
   },
+  "license": "UNLICENSED",
   "dependencies": {
-    "@resvg/resvg-js": "^2.6.2",
     "bcryptjs": "^3.0.3",
-    "exceljs": "^4.4.0",
+    "better-sqlite3": "^13.2.0",
+    "cookie-parser": "^1.4.7",
+    "ejs": "^7.0.2",
     "express": "^5.3.0",
-    "fontkit": "^2.0.4",
-    "pdfkit": "^0.20.2",
-    "qrcode": "^1.5.4",
-    "selfsigned": "^2.4.1"
+    "express-rate-limit": "^8.7.4",
+    "helmet": "^8.3.0",
+    "qrcode": "^1.5.4"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
   }
 }

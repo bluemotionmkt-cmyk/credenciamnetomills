@@ -1,0 +1,72 @@
+<%- include('../partials/admin-top') %>
+<% const p = perf.period; const today = h.localDate();
+   const quick = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias'], [365, '12 meses']].map(([d, l]) => {
+     const from = h.localDate(new Date(Date.now() - (d - 1) * 86400000));
+     return { l, href: `/admin/relatorios?from=${from}&to=${today}&group=${d > 90 ? 'mes' : d > 30 ? 'semana' : 'dia'}`, on: p.from === from && p.to === today };
+   }); %>
+<header class="main-head">
+  <div><h1>Relatórios</h1></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/relatorios/parceiros.csv?<%= qs %>"><%- icon('download') %>Desempenho por parceiro</a>
+    <a class="btn btn-ghost" href="/admin/relatorios/periodo.csv?<%= qs %>"><%- icon('download') %>Leads e conversões por período</a>
+  </div>
+</header>
+
+<section class="panel">
+  <form class="filters compact" method="get" action="/admin/relatorios">
+    <div class="field"><label for="from">De</label><input id="from" name="from" type="date" value="<%= p.from %>"></div>
+    <div class="field"><label for="to">Até</label><input id="to" name="to" type="date" value="<%= p.to %>"></div>
+    <div class="field"><label for="group">Agrupar por</label>
+      <select id="group" name="group">
+        <option value="dia"<%= series.group === 'dia' ? ' selected' : '' %>>Dia</option>
+        <option value="semana"<%= series.group === 'semana' ? ' selected' : '' %>>Semana</option>
+        <option value="mes"<%= series.group === 'mes' ? ' selected' : '' %>>Mês</option>
+      </select></div>
+    <div class="go"><button class="btn" type="submit">Aplicar</button></div>
+  </form>
+  <div class="panel-body" style="padding-top:.85rem;display:flex;gap:.4rem;flex-wrap:wrap">
+    <% for (const q of quick) { %><a class="btn btn-sm <%= q.on ? '' : 'btn-ghost' %>" href="<%= q.href %>"><%= q.l %></a><% } %>
+  </div>
+</section>
+
+<dl class="kpis">
+  <div class="kpi"><dt>Acessos pelo QR</dt><dd><%= h.num(totals.visits) %></dd></div>
+  <div class="kpi"><dt>Leads</dt><dd><%= h.num(totals.leads + direct.leads) %><small><%= h.num(totals.leads) %> de parceiros, <%= h.num(direct.leads) %> diretos</small></dd></div>
+  <div class="kpi"><dt>Conversões</dt><dd><%= h.num(totals.conversions + direct.conversions) %><small><%= h.pct(totals.conversions + direct.conversions, totals.leads + direct.leads) %> dos leads</small></dd></div>
+  <div class="kpi accent"><dt>Comissões geradas</dt><dd><%= h.money(totals.commission) %></dd></div>
+</dl>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Leads e conversões por <%= series.group === 'mes' ? 'mês' : series.group %></h2>
+    <div class="legend"><span><i style="background:var(--c-navy-500)"></i>Leads</span><span><i style="background:var(--c-red)"></i>Conversões</span></div>
+  </div>
+  <div class="panel-body"><%- chart %></div>
+  <details class="more"><summary>Ver tabela</summary>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th><%= series.group === 'mes' ? 'Mês' : series.group === 'semana' ? 'Semana iniciada em' : 'Dia' %></th><th class="r">Acessos pelo QR</th><th class="r">Leads</th><th class="r">Conversões</th></tr></thead>
+      <tbody><% for (const r of series.rows) { %><tr><td><%= series.group === 'mes' ? r.bucket.split('-').reverse().join('/') : r.bucket.split('-').reverse().join('/') %></td><td class="r"><%= r.visits %></td><td class="r"><%= r.leads %></td><td class="r"><%= r.conversions %></td></tr><% } %></tbody>
+    </table></div>
+  </details>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Ranking de parceiros</h2><p>Ordenado por conversões, depois leads e acessos no período.</p></div>
+  <% if (!perf.rows.length) { %><div class="panel-empty">Nenhum parceiro cadastrado.</div><% } else { %>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th></th><th>Parceiro</th><th class="r">Acessos</th><th class="r">Visitantes únicos</th><th class="r">Leads</th><th class="r">Conversões</th><th class="r">Taxa de conversão</th><th class="r">Comissão</th><th class="r">Paga</th></tr></thead>
+    <tbody>
+    <% perf.rows.forEach((r, i) => { %>
+      <tr>
+        <td><span class="rank<%= i === 0 && r.conversions ? ' r1' : '' %>"><%= i + 1 %></span></td>
+        <td><a class="row-link" href="/admin/parceiros/<%= r.id %>"><%= r.name %></a><% if (r.status !== 'ativo') { %><span class="sub">Inativo</span><% } %></td>
+        <td class="r"><%= h.num(r.visits) %></td><td class="r"><%= h.num(r.visitors) %></td><td class="r"><%= h.num(r.leads) %></td>
+        <td class="r"><%= h.num(r.conversions) %></td><td class="r"><%= h.pct(r.conversions, r.leads) %></td>
+        <td class="r"><%= h.money(r.commission_cents) %></td><td class="r"><%= h.money(r.paid_cents) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../partials/admin-bottom') %>

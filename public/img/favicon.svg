@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88.35 88.35">
+  <g>
+    <rect width="88.35" height="88.35" rx="18.29" ry="18.29" style="fill: #193b73;"/>
+    <circle cx="44.44" cy="44.55" r="37.75" style="fill: #fff;"/>
+    <circle cx="44.65" cy="43.84" r="37.75" style="fill: none; stroke: #ed0d0d; stroke-miterlimit: 10;"/>
+    <circle cx="44.34" cy="44.07" r="37.75" style="fill: none; stroke: #ed0d0d; stroke-miterlimit: 10; stroke-width: 1.5px;"/>
+    <circle cx="44.41" cy="44.6" r="29.01" style="fill: #193b73;"/>
+    <g>
+      <polygon points="65.28 35.5 54.52 35.5 54.52 24.48 33.84 24.48 33.84 35.5 23.02 35.5 23.02 56.24 33.84 56.24 33.84 66.74 54.52 66.74 54.52 56.24 65.28 56.24 65.28 35.5" style="fill: #fff;"/>
+      <polygon points="63.4 37.2 52.25 37.2 52.25 26.53 36.01 26.53 36.01 37.2 24.52 37.2 24.52 54.56 36.01 54.56 36.01 65.27 52.25 65.27 52.25 54.56 63.4 54.56 63.4 37.2" style="fill: #ed0d0d;"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,172 @@
+<%- include('../partials/admin-top') %>
+<% const s = settings; const e = errors || {};
+   const commissionValue = s.commission_value !== undefined ? s.commission_value : (Number(s.commission_cents) / 100).toFixed(2).replace('.', ',');
+   const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; %>
+<header class="main-head"><div><h1>Configurações</h1></div></header>
+<% if (Object.keys(e).length) { %><div class="flash flash-erro" role="alert">Confira os campos destacados.</div><% } %>
+
+<div class="notice info"><strong>Endereço dos QR Codes:</strong> <%= baseUrl %>/p/… &nbsp;Definido na variável de ambiente PUBLIC_BASE_URL. Confirme o domínio definitivo antes de mandar os totens para a gráfica: QR Codes impressos não podem ser alterados.</div>
+
+<form method="post" action="/admin/configuracoes">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <section class="panel">
+    <div class="panel-head"><h2>Rastreamento e comissão</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="field<%= e.attribution_days ? ' has-error' : '' %>">
+          <label for="attribution_days">Janela de atribuição (dias)</label>
+          <input id="attribution_days" name="attribution_days" type="number" min="1" max="365" value="<%= s.attribution_days %>">
+          <span class="help">Por quanto tempo, depois de ler o QR Code, o visitante continua ligado ao parceiro se voltar à página.</span><%- err('attribution_days') %>
+        </div>
+        <div class="field<%= e.commission_value ? ' has-error' : '' %>">
+          <label for="commission_value">Comissão por fechamento válido (R$)</label>
+          <input id="commission_value" name="commission_value" type="text" inputmode="decimal" value="<%= commissionValue %>">
+          <span class="help">Vale para novas conversões. Comissões já geradas mantêm o valor original.</span><%- err('commission_value') %>
+        </div>
+        <fieldset class="field full" style="border:0;padding:0">
+          <legend class="label" style="font-weight:600;font-size:.9rem;margin-bottom:.4rem">Se a pessoa ler QR Codes de dois parceiros diferentes</legend>
+          <label class="check"><input type="radio" name="attribution_model" value="primeiro"<%= s.attribution_model !== 'ultimo' ? ' checked' : '' %>><span><strong>O primeiro parceiro mantém a indicação</strong> (recomendado: protege quem apresentou a Doctor Prime primeiro)</span></label>
+          <label class="check" style="margin-top:.4rem"><input type="radio" name="attribution_model" value="ultimo"<%= s.attribution_model === 'ultimo' ? ' checked' : '' %>><span><strong>O último QR Code lido fica com a indicação</strong></span></label>
+        </fieldset>
+        <div class="field<%= e.dedupe_days ? ' has-error' : '' %>">
+          <label for="dedupe_days">Evitar leads duplicados por (dias)</label>
+          <input id="dedupe_days" name="dedupe_days" type="number" min="1" max="365" value="<%= s.dedupe_days %>">
+          <span class="help">Mesmo WhatsApp ou e-mail nesse período vira um reenvio no lead existente, sem criar outro.</span><%- err('dedupe_days') %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Landing page</h2><a class="btn btn-ghost btn-sm" href="/" target="_blank">Abrir página</a></div>
+    <div class="panel-body">
+      <h3 class="lp-h">1. Topo da página</h3>
+      <% const ht = ['imagem', 'video', 'youtube'].includes(s.lp_hero_type) ? s.lp_hero_type : 'imagem';
+         const ytm = String(s.lp_hero_youtube || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/); %>
+      <div class="hero-up" data-hero-upload data-csrf="<%= csrf %>" data-type="<%= ht %>">
+        <div class="hero-prev<%= s.lp_hero_image ? '' : ' empty' %>" id="hero-prev" style="--ov: <%= (Number(s.lp_hero_overlay) || 0) / 100 %>"
+             data-image="<%= s.lp_hero_image %>" data-video="<%= s.lp_hero_video %>" data-ytthumb="<%= ytm ? 'https://i.ytimg.com/vi/' + ytm[1] + '/hqdefault.jpg' : '' %>">
+          <img id="prev-img" alt=""<% if (s.lp_hero_image) { %> src="<%= s.lp_hero_image %>"<% } else { %> hidden<% } %>>
+          <video id="prev-vid" muted loop playsinline autoplay hidden></video>
+          <span class="hero-prev-text"><%= s.lp_headline %></span>
+          <span class="hero-prev-tag" id="prev-tag"></span>
+        </div>
+        <div class="hero-up-side">
+          <fieldset class="field<%= e.lp_hero_type ? ' has-error' : '' %>" style="border:0;padding:0;margin:0">
+            <legend class="label" style="font-weight:600;font-size:.9rem;margin-bottom:.45rem">Fundo do topo</legend>
+            <div class="seg">
+              <label><input type="radio" name="lp_hero_type" value="imagem"<%= ht === 'imagem' ? ' checked' : '' %>><span>Foto</span></label>
+              <label><input type="radio" name="lp_hero_type" value="video"<%= ht === 'video' ? ' checked' : '' %>><span>Vídeo enviado</span></label>
+              <label><input type="radio" name="lp_hero_type" value="youtube"<%= ht === 'youtube' ? ' checked' : '' %>><span>YouTube</span></label>
+            </div>
+            <%- err('lp_hero_type') %>
+          </fieldset>
+
+          <div class="up-row">
+            <div>
+              <strong>Foto</strong>
+              <span class="help">Também aparece enquanto o vídeo carrega e nos celulares que não tocam vídeo sozinhos.</span>
+            </div>
+            <div class="up-actions">
+              <label class="btn btn-sm" for="up-topo-imagem"><%- icon('upload', 16) %>Enviar foto</label>
+              <input id="up-topo-imagem" type="file" accept="image/jpeg,image/png,image/webp" hidden data-upload="topo-imagem">
+              <button class="btn btn-ghost btn-sm" type="button" data-remove="topo-imagem"<%= s.lp_hero_image ? '' : ' hidden' %>>Remover</button>
+            </div>
+          </div>
+          <div class="up-row" data-for="video">
+            <div>
+              <strong>Vídeo enviado</strong>
+              <span class="help">MP4 ou WebM até 60 MB. Toca sem som e em repetição. Ideal: 10 a 30 segundos, horizontal.</span>
+            </div>
+            <div class="up-actions">
+              <label class="btn btn-sm" for="up-topo-video"><%- icon('upload', 16) %>Enviar vídeo</label>
+              <input id="up-topo-video" type="file" accept="video/mp4,video/webm" hidden data-upload="topo-video">
+              <button class="btn btn-ghost btn-sm" type="button" data-remove="topo-video"<%= s.lp_hero_video ? '' : ' hidden' %>>Remover</button>
+            </div>
+          </div>
+          <div class="field<%= e.lp_hero_youtube ? ' has-error' : '' %>" data-for="youtube" style="margin:.75rem 0 0">
+            <label for="lp_hero_youtube">Link do YouTube para o fundo</label>
+            <input id="lp_hero_youtube" name="lp_hero_youtube" type="text" value="<%= s.lp_hero_youtube %>" placeholder="https://youtu.be/…">
+            <span class="help">Toca sozinho, sem som e em repetição, sem aparecer o player.</span><%- err('lp_hero_youtube') %>
+          </div>
+          <p class="help up-status" id="hero-status" role="status"></p>
+        </div>
+      </div>
+      <div class="form-grid" style="margin-top:1.25rem">
+        <div class="field full"><label for="lp_headline">Frase do topo</label><input id="lp_headline" name="lp_headline" type="text" maxlength="140" value="<%= s.lp_headline %>"></div>
+        <div class="field"><label for="lp_hero_button">Texto do botão</label><input id="lp_hero_button" name="lp_hero_button" type="text" maxlength="40" value="<%= s.lp_hero_button %>"><span class="help">O botão leva a pessoa para a próxima seção.</span></div>
+        <div class="field<%= e.lp_hero_overlay ? ' has-error' : '' %>">
+          <label for="lp_hero_overlay">Escurecimento do fundo: <strong id="ov-val"><%= s.lp_hero_overlay %>%</strong></label>
+          <input id="lp_hero_overlay" name="lp_hero_overlay" type="range" min="0" max="90" step="5" value="<%= s.lp_hero_overlay %>" style="padding:0;min-height:auto">
+          <span class="help">Lente preta sobre a foto ou o vídeo. Entre 45% e 65% o texto branco fica legível na maioria dos casos.</span><%- err('lp_hero_overlay') %>
+        </div>
+      </div>
+      <p class="help" style="margin-top:.25rem">A foto e o vídeo enviados são salvos na hora. A escolha do fundo, os textos e os links só valem depois de clicar em <strong>Salvar configurações</strong>.</p>
+
+      <h3 class="lp-h">2. Vídeo de apresentação</h3>
+      <div class="form-grid">
+        <div class="field<%= e.lp_video_url ? ' has-error' : '' %>">
+          <label for="lp_video_url">Link do vídeo</label>
+          <div class="link-up">
+            <input id="lp_video_url" name="lp_video_url" type="text" value="<%= s.lp_video_url %>" placeholder="https://youtu.be/… ou envie um arquivo">
+            <label class="btn btn-ghost btn-sm" for="up-lp_video_url" title="Enviar vídeo do computador"><%- icon('upload', 16) %>Enviar</label>
+            <input id="up-lp_video_url" type="file" accept="video/mp4,video/webm" hidden data-upload="video" data-fill="lp_video_url">
+          </div>
+          <span class="help">Link do YouTube ou Vimeo, ou envie um MP4 (até 60 MB), no formato horizontal. Sem vídeo, aparece "Vídeo em breve".</span>
+          <span class="help up-status" data-status-for="lp_video_url" role="status"></span><%- err('lp_video_url') %>
+        </div>
+        <div class="field<%= e.lp_whatsapp ? ' has-error' : '' %>">
+          <label for="lp_whatsapp">WhatsApp da Doctor Prime <span class="opt">(opcional)</span></label>
+          <input id="lp_whatsapp" name="lp_whatsapp" type="tel" value="<%= s.lp_whatsapp %>" placeholder="5519999999999">
+          <span class="help">Mostra o botão de WhatsApp no topo da página.</span><%- err('lp_whatsapp') %>
+        </div>
+      </div>
+
+      <h3 class="lp-h">3. Frase depois do vídeo</h3>
+      <div class="field"><label for="lp_subtitle" class="sr-only">Frase depois do vídeo</label><textarea id="lp_subtitle" name="lp_subtitle" maxlength="300" rows="2"><%= s.lp_subtitle %></textarea><span class="help">Deixe em branco para ocultar a seção.</span></div>
+
+      <h3 class="lp-h">4. Depoimentos em vídeo</h3>
+      <p class="help" style="margin-bottom:.75rem">Use apenas depoimentos reais, com autorização do cliente. Cole o link do YouTube ou envie o vídeo (MP4 até 60 MB). A página sempre mostra 3 espaços: sem vídeo, aparece "Vídeo em breve".</p>
+      <div class="field" style="max-width:420px">
+        <label for="lp_testimonial_format">Formato dos vídeos</label>
+        <select id="lp_testimonial_format" name="lp_testimonial_format">
+          <option value="vertical"<%= s.lp_testimonial_format !== 'horizontal' ? ' selected' : '' %>>Vertical, gravado no celular (9:16)</option>
+          <option value="horizontal"<%= s.lp_testimonial_format === 'horizontal' ? ' selected' : '' %>>Horizontal (16:9)</option>
+        </select>
+      </div>
+      <% testimonials.slice(0, 3).forEach((t, i) => { %>
+        <div class="form-grid" style="padding:1rem;border:1px solid var(--c-line);border-radius:var(--r-s);margin-bottom:.75rem">
+          <div class="field full<%= e['t' + i + '_video'] ? ' has-error' : '' %>"><label for="t<%= i %>_video">Vídeo do depoimento <%= i + 1 %></label><div class="link-up"><input id="t<%= i %>_video" name="t<%= i %>_video" type="text" value="<%= t.video %>" placeholder="https://youtube.com/shorts/… ou envie um arquivo"><label class="btn btn-ghost btn-sm" for="up-t<%= i %>_video" title="Enviar vídeo do computador"><%- icon('upload', 16) %>Enviar</label><input id="up-t<%= i %>_video" type="file" accept="video/mp4,video/webm" hidden data-upload="video" data-fill="t<%= i %>_video"></div><span class="help up-status" data-status-for="t<%= i %>_video" role="status"></span><%- err('t' + i + '_video') %></div>
+          <div class="field" style="margin-bottom:0"><label for="t<%= i %>_name">Nome</label><input id="t<%= i %>_name" name="t<%= i %>_name" type="text" maxlength="80" value="<%= t.name %>"></div>
+          <div class="field" style="margin-bottom:0"><label for="t<%= i %>_role">Detalhe <span class="opt">(cidade, há quanto tempo é cliente)</span></label><input id="t<%= i %>_role" name="t<%= i %>_role" type="text" maxlength="80" value="<%= t.role %>"></div>
+        </div>
+      <% }) %>
+      <p class="help" style="margin-top:.75rem">Depois dos depoimentos vem o formulário de contato e o rodapé, que não precisam de configuração.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Privacidade (LGPD)</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="field"><label for="company_legal_name">Nome da empresa (controladora dos dados)</label><input id="company_legal_name" name="company_legal_name" type="text" maxlength="160" value="<%= s.company_legal_name %>"></div>
+        <div class="field<%= e.privacy_contact_email ? ' has-error' : '' %>"><label for="privacy_contact_email">E-mail para pedidos de titulares</label><input id="privacy_contact_email" name="privacy_contact_email" type="email" value="<%= s.privacy_contact_email %>" placeholder="privacidade@doctorprime.com.br"><%- err('privacy_contact_email') %></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Integrações</h2><p>Envia cada lead novo para outro sistema (CRM, planilha, automação de WhatsApp) via Make, Zapier ou n8n.</p></div>
+    <div class="panel-body">
+      <div class="field<%= e.lead_webhook_url ? ' has-error' : '' %>">
+        <label for="lead_webhook_url">URL do webhook de novos leads <span class="opt">(opcional)</span></label>
+        <input id="lead_webhook_url" name="lead_webhook_url" type="url" value="<%= s.lead_webhook_url %>" placeholder="https://hook.make.com/…">
+        <span class="help">Recebe um POST em JSON com nome, WhatsApp, e-mail, interesse e parceiro de origem.</span><%- err('lead_webhook_url') %>
+      </div>
+    </div>
+  </section>
+
+  <button class="btn" type="submit">Salvar configurações</button>
+</form>
+<%- include('../partials/admin-bottom') %>

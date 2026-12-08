@@ -1,0 +1,26 @@
+<%- include('../partials/public-top') %>
+<h1>Política de privacidade</h1>
+<p class="muted">Campanha de Parceiros Locais da <%= settings.company_legal_name %>. Esta política explica como tratamos os dados enviados por esta página, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+
+<h2>Quais dados coletamos</h2>
+<p>Nome, WhatsApp, e-mail, cidade (opcional), para quem é a assinatura, o melhor horário de contato e sua autorização de contato. Também registramos de qual estabelecimento parceiro você veio, a data e a hora do acesso. O endereço IP nunca é guardado em texto: armazenamos apenas um código irreversível, usado para segurança e para evitar envios automáticos.</p>
+
+<h2>Para que usamos</h2>
+<p>Para que um consultor da Doctor Prime entre em contato e apresente a assinatura (base legal: seu consentimento). Para identificar o estabelecimento que indicou você e calcular a comissão dele caso a assinatura seja fechada (base legal: legítimo interesse). Se você marcar a opção, também enviaremos novidades da Doctor Prime, e você pode cancelar a qualquer momento.</p>
+
+<h2>Com quem compartilhamos</h2>
+<p>O estabelecimento parceiro <strong>não</strong> recebe seu telefone, e-mail ou sobrenome. Ele vê apenas seu primeiro nome com a inicial do sobrenome, a data do cadastro e o andamento do atendimento, para acompanhar a própria comissão. Seus dados não são vendidos.</p>
+
+<h2 id="cookies">Cookies e armazenamento no navegador</h2>
+<p>Usamos cookies próprios e essenciais, sem publicidade de terceiros:</p>
+<p><strong>dp_vid</strong>: código aleatório do navegador, sem dado pessoal. <strong>dp_attr</strong>: indica o estabelecimento que indicou você. Os dois expiram em <%= attributionDays %> dias. <strong>dp_ref</strong> (armazenamento local) guarda a mesma indicação caso os cookies sejam apagados. <strong>dp_sess</strong> é usado apenas por quem entra no painel ou na área do parceiro.</p>
+
+<h2>Por quanto tempo guardamos</h2>
+<p>Enquanto houver relacionamento comercial ou obrigação legal. Se você não se tornar cliente, os dados podem ser eliminados a seu pedido a qualquer momento.</p>
+
+<h2>Seus direitos</h2>
+<p>Você pode pedir acesso, correção, eliminação dos dados, informação sobre compartilhamento e revogar o consentimento.
+<% if (settings.privacy_contact_email) { %>Escreva para <a href="mailto:<%= settings.privacy_contact_email %>"><%= settings.privacy_contact_email %></a>.<% } else { %>Fale com a Doctor Prime pelos canais oficiais de atendimento.<% } %></p>
+
+<p style="margin-top:2rem"><a class="btn btn-ghost" href="/">Voltar para a página</a></p>
+<%- include('../partials/public-bottom') %>

@@ -1,0 +1,45 @@
+<%- include('../partials/admin-top') %>
+<header class="main-head">
+  <div><h1>Parceiros</h1></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/relatorios/parceiros.csv?from=2000-01-01"><%- icon('download') %>Exportar CSV</a>
+    <% if (user.role === 'admin') { %><a class="btn" href="/admin/parceiros/novo">Cadastrar parceiro</a><% } %>
+  </div>
+</header>
+
+<section class="panel">
+  <form class="filters compact" method="get" action="/admin/parceiros">
+    <div class="field"><label for="q">Buscar</label><input id="q" name="q" type="search" value="<%= filters.q %>" placeholder="Nome ou cidade"></div>
+    <div class="field"><label for="st">Situação</label>
+      <select id="st" name="status">
+        <option value="">Todas</option>
+        <option value="ativo"<%= filters.status === 'ativo' ? ' selected' : '' %>>Ativos</option>
+        <option value="inativo"<%= filters.status === 'inativo' ? ' selected' : '' %>>Inativos</option>
+      </select>
+    </div>
+    <div class="go"><button class="btn" type="submit">Filtrar</button><% if (filters.q || filters.status) { %><a class="btn btn-ghost" href="/admin/parceiros">Limpar</a><% } %></div>
+  </form>
+  <% if (!total) { %>
+    <div class="panel-empty">Nenhum parceiro cadastrado ainda. <% if (user.role === 'admin') { %><a href="/admin/parceiros/novo">Cadastre o primeiro estabelecimento</a>: o QR Code dele é gerado na hora.<% } %></div>
+  <% } else if (!rows.length) { %>
+    <div class="panel-empty">Nenhum parceiro encontrado com esses filtros.</div>
+  <% } else { %>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Estabelecimento</th><th>Situação</th><th class="r">Acessos</th><th class="r">Leads</th><th class="r">Conversões</th><th class="r">Taxa</th><th class="r">Comissões</th></tr></thead>
+    <tbody>
+    <% for (const r of rows) { %>
+      <tr>
+        <td><a class="row-link" href="/admin/parceiros/<%= r.id %>"><%= r.name %></a><% if (r.city) { %><span class="sub"><%= r.city %></span><% } %></td>
+        <td><span class="badge b-<%= r.status %>"><%= r.status === 'ativo' ? 'Ativo' : 'Inativo' %></span></td>
+        <td class="r"><%= h.num(r.visits) %></td>
+        <td class="r"><%= h.num(r.leads) %></td>
+        <td class="r"><%= h.num(r.conversions) %></td>
+        <td class="r"><%= h.pct(r.conversions, r.leads) %></td>
+        <td class="r"><%= h.money(r.commission_cents) %></td>
+      </tr>
+    <% } %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<%- include('../partials/head') %>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/css/app.css?v=<%= assetV %>">
+</head>
+<body>
+<div class="auth">
+  <main class="auth-box">
+    <img src="/img/logo.svg?v=<%= assetV %>" alt="Doctor Prime" width="198" height="48">
+    <h1>Entrar</h1>
+    <p class="muted small" style="margin-bottom:1.25rem">Painel da equipe Doctor Prime e área dos estabelecimentos parceiros.</p>
+    <%- include('../partials/flash') %>
+    <% if (error) { %><div class="flash flash-erro" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/entrar">
+      <input type="hidden" name="next" value="<%= next %>">
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" required value="<%= email %>" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-block" type="submit">Entrar</button>
+    </form>
+    <p class="small muted" style="margin:1.25rem 0 0">Esqueceu a senha? Fale com o administrador da campanha para gerar uma nova.</p>
+  </main>
+  <footer class="auth-foot"><a href="/">Página da Doctor Prime</a> &nbsp; <a href="/privacidade">Privacidade</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<%- include('../partials/admin-top') %>
+<header class="main-head">
+  <div><h1>Visão geral</h1></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/relatorios"><%- icon('chart') %>Relatórios</a>
+    <% if (user.role === 'admin') { %><a class="btn" href="/admin/parceiros/novo">Cadastrar parceiro</a><% } %>
+  </div>
+</header>
+
+<dl class="kpis k7">
+  <div class="kpi"><dt>Parceiros</dt><dd><%= h.num(o.partners) %><small>cadastrados</small></dd></div>
+  <div class="kpi"><dt>Parceiros ativos</dt><dd><%= h.num(o.partners_active) %><small><%= h.num(o.partners - o.partners_active) %> <%= o.partners - o.partners_active === 1 ? 'inativo' : 'inativos' %></small></dd></div>
+  <div class="kpi"><dt>Acessos pelo QR</dt><dd><%= h.num(o.qr_visits) %><small><%= h.num(o.qr_visitors) %> visitantes únicos</small></dd></div>
+  <div class="kpi"><dt>Leads</dt><dd><%= h.num(o.leads) %><small><%= h.num(o.partner_leads) %> de parceiros</small></dd></div>
+  <div class="kpi"><dt>Conversões</dt><dd><%= h.num(o.conversions) %><small><%= h.num(o.partner_conversions) %> de parceiros</small></dd></div>
+  <div class="kpi"><dt>Taxa de conversão</dt><dd><%= h.pct(o.conversions, o.leads) %><small>conversões ÷ leads</small></dd></div>
+  <div class="kpi accent"><dt>Comissões</dt><dd><%= h.money(o.commissions.acumulada) %><small><%= h.num(o.commissions.quantidade) %> <%= o.commissions.quantidade === 1 ? 'fechamento válido' : 'fechamentos válidos' %></small></dd></div>
+</dl>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Últimos 30 dias</h2>
+      <div class="legend"><span><i style="background:var(--c-navy-500)"></i>Leads (<%= periodTotals.leads %>)</span><span><i style="background:var(--c-red)"></i>Conversões (<%= periodTotals.conversions %>)</span></div>
+    </div>
+    <div class="panel-body"><%- chart %></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Comissões</h2><% if (user.role === 'admin') { %><a class="btn btn-ghost btn-sm" href="/admin/comissoes">Gerenciar</a><% } %></div>
+    <div class="panel-body">
+      <dl class="facts">
+        <dt>Pendentes</dt><dd class="num"><%= h.money(o.commissions.pendente) %></dd>
+        <dt>Aprovadas</dt><dd class="num"><%= h.money(o.commissions.aprovada) %></dd>
+        <dt>Pagas</dt><dd class="num"><%= h.money(o.commissions.paga) %></dd>
+        <dt>Total</dt><dd class="num"><strong><%= h.money(o.commissions.acumulada) %></strong></dd>
+      </dl>
+      <% if (o.leads_new) { %>
+        <div class="notice info" style="margin:1.25rem 0 0"><strong><%= o.leads_new %></strong> <%= o.leads_new === 1 ? 'lead novo aguarda' : 'leads novos aguardam' %> o primeiro contato. <a href="/admin/leads?status=novo">Ver leads novos</a></div>
+      <% } %>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2 even">
+  <section class="panel">
+    <div class="panel-head"><h2>Ranking de parceiros</h2><a class="btn btn-ghost btn-sm" href="/admin/relatorios">Ver completo</a><p>Últimos 30 dias, por conversões e leads.</p></div>
+    <% if (!top.length) { %>
+      <div class="panel-empty">Nenhum acesso pelos QR Codes nos últimos 30 dias. <% if (user.role === 'admin') { %><a href="/admin/parceiros/novo">Cadastre um parceiro</a> e imprima o QR Code dele para começar.<% } %></div>
+    <% } else { %>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th></th><th>Parceiro</th><th class="r">Acessos</th><th class="r">Leads</th><th class="r">Conversões</th></tr></thead>
+      <tbody>
+      <% top.forEach((r, i) => { %>
+        <tr><td><span class="rank<%= i === 0 ? ' r1' : '' %>"><%= i + 1 %></span></td>
+          <td><a class="row-link" href="/admin/parceiros/<%= r.id %>"><%= r.name %></a></td>
+          <td class="r"><%= h.num(r.visits) %></td><td class="r"><%= h.num(r.leads) %></td><td class="r"><%= h.num(r.conversions) %></td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Leads recentes</h2><a class="btn btn-ghost btn-sm" href="/admin/leads">Ver todos</a></div>
+    <% if (!recent.length) { %>
+      <div class="panel-empty">Os leads aparecem aqui assim que alguém preencher o formulário da página.</div>
+    <% } else { %>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Lead</th><th>Origem</th><th>Status</th></tr></thead>
+      <tbody>
+      <% for (const l of recent) { %>
+        <tr>
+          <td><a class="row-link" href="/admin/leads/<%= l.id %>"><%= l.name %></a><span class="sub"><%= h.fmtDateTime(l.created_at) %></span></td>
+          <td><%= l.partner_name || 'Acesso direto' %></td>
+          <td><span class="badge b-<%= l.status %>"><%= h.LEAD_STATUS[l.status] %></span></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/admin-bottom') %>

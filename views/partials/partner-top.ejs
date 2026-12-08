@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<%- include('head') %>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/css/app.css?v=<%= assetV %>">
+</head>
+<body class="app">
+<header class="p-top">
+  <div class="wrap">
+    <a href="/parceiro" aria-label="Área do parceiro"><img src="/img/logo-white.svg?v=<%= assetV %>" alt="Doctor Prime" width="133" height="34"></a>
+    <nav aria-label="Conta">
+      <span><%= user.partner_name %></span>
+      <a href="/parceiro/senha">Alterar senha</a>
+      <form method="post" action="/sair" style="margin:0"><button class="link-btn" type="submit">Sair</button></form>
+    </nav>
+  </div>
+</header>

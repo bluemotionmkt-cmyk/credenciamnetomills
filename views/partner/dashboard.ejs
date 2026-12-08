@@ -1,0 +1,94 @@
+<%- include('../partials/partner-top') %>
+<% const c = kpis.commissions; const toReceive = c.pendente + c.aprovada; %>
+<section class="p-hero">
+  <div class="wrap">
+    <h1><%= partner.name %></h1>
+    <p>Acompanhe quantas pessoas leram seu QR Code, quantas pediram contato e quanto você já ganhou.</p>
+  </div>
+</section>
+
+<main class="wrap p-main">
+  <%- include('../partials/flash') %>
+  <dl class="kpis k6">
+    <div class="kpi"><dt>Acessos</dt><dd><%= h.num(kpis.visits) %><small><%= h.num(kpis.visitors) %> pessoas diferentes</small></dd></div>
+    <div class="kpi"><dt>Leads</dt><dd><%= h.num(kpis.leads) %><small>pediram contato</small></dd></div>
+    <div class="kpi"><dt>Conversões</dt><dd><%= h.num(kpis.conversions) %><small>assinaturas fechadas</small></dd></div>
+    <div class="kpi accent"><dt>Comissões acumuladas</dt><dd><%= h.money(c.acumulada) %></dd></div>
+    <div class="kpi"><dt>Comissões pendentes</dt><dd><%= h.money(toReceive) %><small><%= h.money(c.aprovada) %> já aprovados</small></dd></div>
+    <div class="kpi"><dt>Comissões pagas</dt><dd><%= h.money(c.paga) %></dd></div>
+  </dl>
+
+  <div class="p-grid">
+    <div>
+      <% for (const q of qrs) { %>
+      <section class="panel">
+        <div class="panel-head"><h2>Seu QR Code<%= qrs.length > 1 ? `: ${q.label}` : '' %></h2></div>
+        <div class="panel-body">
+          <div class="qr-card" style="border:0;padding:0">
+            <img src="<%= q.dataUrl %>" alt="QR Code de <%= partner.name %>" width="240" height="240">
+            <div class="url"><%= q.url %></div>
+            <div class="row">
+              <a class="btn btn-sm" href="/parceiro/qrcodes/<%= q.id %>/png"><%- icon('download', 16) %>PNG</a>
+              <a class="btn btn-sm" href="/parceiro/qrcodes/<%= q.id %>/svg"><%- icon('download', 16) %>SVG</a>
+              <a class="btn btn-sm btn-ghost" href="/parceiro/qrcodes/<%= q.id %>/imprimir" target="_blank"><%- icon('print', 16) %>Arte A5</a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <% } %>
+      <% if (!qrs.length) { %><section class="panel"><div class="panel-empty">Nenhum QR Code ativo. Fale com a equipe da Doctor Prime.</div></section><% } %>
+      <section class="panel">
+        <div class="panel-head"><h2>Como você ganha</h2></div>
+        <div class="panel-body small">
+          <p>Cada cliente que lê seu QR Code fica ligado ao seu estabelecimento por <%= attributionDays %> dias, mesmo que feche a página e volte depois.</p>
+          <p style="margin:0">Quando a assinatura é fechada, você recebe <strong><%= h.money(commissionValue) %></strong>. A comissão fica pendente até a Doctor Prime validar o fechamento e depois é paga na sua chave PIX.</p>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h2>Últimos 30 dias</h2>
+          <div class="legend"><span><i style="background:var(--c-navy-300)"></i>Acessos</span><span><i style="background:var(--c-navy-500)"></i>Leads</span><span><i style="background:var(--c-red)"></i>Conversões</span></div></div>
+        <div class="panel-body"><%- chart %></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Comissões</h2></div>
+        <% if (!commissionRows.length) { %><div class="panel-empty">Sua primeira comissão aparece aqui quando um cliente indicado por você fechar a assinatura.</div><% } else { %>
+        <div class="table-wrap"><table class="t">
+          <thead><tr><th>Fechamento</th><th>Status</th><th>Pago em</th><th class="r">Valor</th></tr></thead>
+          <tbody><% for (const r of commissionRows) { %>
+            <tr><td><%= h.fmtDate(r.converted_at) %></td><td><span class="badge b-<%= r.status %>"><%= h.COMMISSION_STATUS[r.status] %></span></td><td><%= r.paid_at ? h.fmtDate(r.paid_at) : '—' %></td><td class="r"><%= h.money(r.amount_cents) %></td></tr>
+          <% } %></tbody>
+        </table></div>
+        <% } %>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Clientes indicados</h2><p>Por privacidade, mostramos apenas o primeiro nome e a inicial.</p></div>
+        <% if (!leadRows.length) { %><div class="panel-empty">Ninguém pediu contato pelo seu QR Code ainda. Deixe o totem em um lugar visível, perto do caixa.</div><% } else { %>
+        <div class="table-wrap"><table class="t">
+          <thead><tr><th>Cliente</th><th>Data</th><th>Andamento</th></tr></thead>
+          <tbody><% for (const l of leadRows) { %>
+            <tr><td><%= l.name %></td><td><%= h.fmtDate(l.created_at) %></td><td><span class="badge b-<%= l.status %>"><%= h.LEAD_STATUS[l.status] %></span></td></tr>
+          <% } %></tbody>
+        </table></div>
+        <% } %>
+      </section>
+
+      <% if (paymentRows.length) { %>
+      <section class="panel">
+        <div class="panel-head"><h2>Pagamentos recebidos</h2></div>
+        <div class="table-wrap"><table class="t">
+          <thead><tr><th>Data</th><th>Forma</th><th>Comprovante</th><th class="r">Valor</th></tr></thead>
+          <tbody><% for (const p of paymentRows) { %><tr><td><%= h.fmtDate(p.paid_at) %></td><td><%= p.method %></td><td><%= p.reference || '—' %></td><td class="r"><%= h.money(p.amount_cents) %></td></tr><% } %></tbody>
+        </table></div>
+      </section>
+      <% } %>
+    </div>
+  </div>
+</main>
+<script src="/js/app.js?v=<%= assetV %>" defer></script>
+</body>
+</html>

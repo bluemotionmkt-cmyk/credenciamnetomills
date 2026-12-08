@@ -1,0 +1,39 @@
+<%- include('../partials/admin-top') %>
+<% const v = values || {}; const e = errors || {}; %>
+<header class="main-head"><div><h1>Usuários</h1></div></header>
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>Quem acessa o sistema</h2><p>Acessos de parceiros são criados na página de cada parceiro.</p></div>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Nome</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead>
+      <tbody><% for (const u of rows) { %>
+        <tr>
+          <td><strong><%= u.name %></strong><span class="sub"><%= u.email %><%= u.partner_name ? `, ${u.partner_name}` : "" %></span></td>
+          <td><%= h.ROLE_LABEL[u.role] %><% if (!u.active) { %> <span class="badge b-inativo">Desativado</span><% } %></td>
+          <td><%= u.last_login_at ? h.fmtDateTime(u.last_login_at) : 'Nunca' %></td>
+          <td class="r" style="white-space:nowrap">
+            <% if (u.id !== user.id && u.role !== 'parceiro') { %>
+              <form method="post" action="/admin/usuarios/<%= u.id %>/senha" style="display:inline" data-confirm="Gerar nova senha provisória para <%= u.name %>?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-sm" type="submit">Nova senha</button></form>
+              <form method="post" action="/admin/usuarios/<%= u.id %>/status" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="active" value="<%= u.active ? '0' : '1' %>"><button class="btn btn-sm <%= u.active ? 'btn-danger-ghost' : 'btn-ghost' %>" type="submit"><%= u.active ? 'Desativar' : 'Reativar' %></button></form>
+            <% } else if (u.role === 'parceiro') { %>
+              <a class="btn btn-ghost btn-sm" href="/admin/parceiros/<%= u.partner_id %>#acesso">Ver parceiro</a>
+            <% } %>
+          </td>
+        </tr>
+      <% } %></tbody>
+    </table></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Novo usuário da equipe</h2><p>Comercial vê leads, parceiros e relatórios. Administrador também gerencia comissões, configurações e usuários.</p></div>
+    <div class="panel-body">
+      <form method="post" action="/admin/usuarios">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field<%= e.name ? ' has-error' : '' %>"><label for="u-name">Nome</label><input id="u-name" name="name" type="text" required value="<%= v.name || '' %>"><% if (e.name) { %><span class="field-error"><%= e.name %></span><% } %></div>
+        <div class="field<%= e.email ? ' has-error' : '' %>"><label for="u-email">E-mail</label><input id="u-email" name="email" type="email" required value="<%= v.email || '' %>"><% if (e.email) { %><span class="field-error"><%= e.email %></span><% } %></div>
+        <div class="field"><label for="u-role">Perfil</label><select id="u-role" name="role"><option value="comercial">Comercial</option><option value="admin"<%= v.role === 'admin' ? ' selected' : '' %>>Administrador</option></select></div>
+        <button class="btn" type="submit">Criar usuário</button>
+      </form>
+    </div>
+  </section>
+</div>
+<%- include('../partials/admin-bottom') %>

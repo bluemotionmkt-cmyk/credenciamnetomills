@@ -1,0 +1,90 @@
+<%- include('../partials/admin-top') %>
+<header class="main-head">
+  <div><h1>Comissões</h1></div>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/comissoes.csv<%= filters.status || filters.partner ? `?${new URLSearchParams(Object.entries(filters).filter(([, v]) => v))}` : '' %>"><%- icon('download') %>Exportar CSV</a></div>
+</header>
+
+<dl class="kpis">
+  <div class="kpi"><dt>Pendentes</dt><dd><%= h.money(totals.pendente) %><small>aguardando validação</small></dd></div>
+  <div class="kpi"><dt>Aprovadas</dt><dd><%= h.money(totals.aprovada) %><small>prontas para pagar</small></dd></div>
+  <div class="kpi"><dt>Pagas</dt><dd><%= h.money(totals.paga) %></dd></div>
+  <div class="kpi accent"><dt>Total acumulado</dt><dd><%= h.money(totals.acumulada) %><small><%= h.money(value) %> por fechamento válido</small></dd></div>
+</dl>
+
+<section class="panel">
+  <form class="filters compact" method="get" action="/admin/comissoes">
+    <div class="field"><label for="f-status">Status</label>
+      <select id="f-status" name="status"><option value="">Todos</option>
+        <% for (const [k, l] of Object.entries(h.COMMISSION_STATUS)) { %><option value="<%= k %>"<%= filters.status === k ? ' selected' : '' %>><%= l %></option><% } %>
+      </select></div>
+    <div class="field"><label for="f-partner">Parceiro</label>
+      <select id="f-partner" name="partner"><option value="">Todos</option>
+        <% for (const p of partnerList) { %><option value="<%= p.id %>"<%= String(filters.partner) === String(p.id) ? ' selected' : '' %>><%= p.name %></option><% } %>
+      </select></div>
+    <div class="go"><button class="btn" type="submit">Filtrar</button><% if (filters.status || filters.partner) { %><a class="btn btn-ghost" href="/admin/comissoes">Limpar</a><% } %></div>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="panel-empty">Nenhuma comissão <%= filters.status || filters.partner ? 'com esses filtros' : 'ainda. Elas são geradas quando um lead vindo de parceiro é marcado como Convertido' %>.</div>
+  <% } else { %>
+  <form method="post" action="/admin/comissoes/aprovar" id="cm-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="return_status" value="<%= filters.status %>">
+    <input type="hidden" name="return_partner" value="<%= filters.partner %>">
+    <div class="table-wrap"><table class="t">
+      <thead><tr>
+        <th><input type="checkbox" id="cm-all" aria-label="Selecionar todas as comissões pendentes ou aprovadas"></th>
+        <th>Parceiro</th><th>Lead</th><th>Convertido em</th><th>Contrato</th><th class="r">Valor</th><th>Status</th><th>Pagamento</th>
+      </tr></thead>
+      <tbody>
+      <% for (const c of rows) { const selectable = c.status === 'pendente' || c.status === 'aprovada'; %>
+        <tr>
+          <td><% if (selectable) { %><input type="checkbox" name="ids" value="<%= c.id %>" data-status="<%= c.status %>" data-partner="<%= c.partner_id %>" aria-label="Selecionar comissão <%= c.id %>"><% } %></td>
+          <td><a class="row-link" href="/admin/parceiros/<%= c.partner_id %>"><%= c.partner_name %></a><span class="sub">PIX: <%= c.pix_key || 'não informado' %></span></td>
+          <td><a href="/admin/leads/<%= c.lead_id %>">#<%= c.lead_id %></a></td>
+          <td><%= h.fmtDate(c.converted_at) %></td>
+          <td><%= c.contract_ref || '—' %></td>
+          <td class="r"><%= h.money(c.amount_cents) %></td>
+          <td><span class="badge b-<%= c.status %>"><%= h.COMMISSION_STATUS[c.status] %></span><% if (c.status === 'cancelada' && c.cancel_reason) { %><span class="sub"><%= c.cancel_reason %></span><% } %></td>
+          <td><%= c.paid_at ? h.fmtDate(c.paid_at) : '—' %><% if (c.payment_reference) { %><span class="sub"><%= c.payment_reference %></span><% } %></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table></div>
+
+    <div class="panel-body" style="border-top:1px solid var(--c-line);padding-top:1rem">
+      <p class="small muted" id="cm-count" aria-live="polite">Nenhuma comissão selecionada.</p>
+      <div class="form-actions" style="margin-bottom:1rem">
+        <button class="btn" type="submit" formaction="/admin/comissoes/aprovar" data-needs="pendente">Aprovar selecionadas</button>
+        <button class="btn btn-danger-ghost" type="submit" formaction="/admin/comissoes/cancelar" data-needs="any" data-confirm="Cancelar as comissões selecionadas?">Cancelar selecionadas</button>
+      </div>
+      <details class="more" style="border:1px solid var(--c-line);border-radius:var(--r-s)">
+        <summary>Registrar pagamento das aprovadas</summary>
+        <div style="padding:0 1rem 1rem">
+          <p class="small muted">Selecione comissões <strong>aprovadas</strong> de um mesmo parceiro, faça o PIX e registre aqui.</p>
+          <div class="form-grid">
+            <div class="field"><label for="paid_at">Data do pagamento</label><input id="paid_at" name="paid_at" type="date" value="<%= h.localDate() %>"></div>
+            <div class="field"><label for="method">Forma</label><select id="method" name="method"><option>PIX</option><option>Transferência</option><option>Dinheiro</option><option>Outro</option></select></div>
+            <div class="field full"><label for="reference">Comprovante / ID da transação <span class="opt">(opcional)</span></label><input id="reference" name="reference" type="text" maxlength="120"></div>
+          </div>
+          <button class="btn btn-red" type="submit" formaction="/admin/comissoes/pagar" data-needs="aprovada">Registrar pagamento</button>
+        </div>
+      </details>
+      <div class="field" style="margin:1rem 0 0;max-width:420px"><label for="reason">Motivo do cancelamento <span class="opt">(opcional)</span></label><input id="reason" name="reason" type="text" maxlength="300" placeholder="Ex.: cliente cancelou no período de garantia"></div>
+    </div>
+  </form>
+  <% } %>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Pagamentos registrados</h2></div>
+  <% if (!payments.length) { %><div class="panel-empty">Nenhum pagamento registrado ainda.</div><% } else { %>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Data</th><th>Parceiro</th><th>Forma</th><th>Comprovante</th><th class="r">Comissões</th><th class="r">Valor</th></tr></thead>
+    <tbody><% for (const p of payments) { %>
+      <tr><td><%= h.fmtDate(p.paid_at) %></td><td><a class="row-link" href="/admin/parceiros/<%= p.partner_id %>"><%= p.partner_name %></a></td><td><%= p.method %></td><td><%= p.reference || '—' %></td><td class="r"><%= p.commissions %></td><td class="r"><%= h.money(p.amount_cents) %></td></tr>
+    <% } %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../partials/admin-bottom') %>

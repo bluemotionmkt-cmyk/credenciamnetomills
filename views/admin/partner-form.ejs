@@ -1,0 +1,41 @@
+<%- include('../partials/admin-top') %>
+<% const v = values || {}; const e = errors || {};
+   const field = (name, label, opts = {}) => `
+   <div class="field${e[name] ? ' has-error' : ''}${opts.full ? ' full' : ''}">
+     <label for="f-${name}">${label}${opts.optional ? ' <span class="opt">(opcional)</span>' : ''}</label>
+     ${opts.textarea
+       ? `<textarea id="f-${name}" name="${name}" maxlength="2000">${h.clean(v[name] || '', 2000).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>`
+       : `<input id="f-${name}" name="${name}" type="${opts.type || 'text'}" value="${String(v[name] || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}"${opts.required ? ' required' : ''}${opts.placeholder ? ` placeholder="${opts.placeholder}"` : ''}${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}>`}
+     ${opts.help ? `<span class="help">${opts.help}</span>` : ''}
+     ${e[name] ? `<span class="field-error">${e[name]}</span>` : ''}
+   </div>`; %>
+<header class="main-head">
+  <div>
+    <a class="crumb" href="<%= partner ? `/admin/parceiros/${partner.id}` : '/admin/parceiros' %>"><%= partner ? partner.name : 'Parceiros' %></a>
+    <h1><%= partner ? 'Editar parceiro' : 'Novo parceiro' %></h1>
+  </div>
+</header>
+<% if (Object.keys(e).length) { %><div class="flash flash-erro" role="alert">Confira os campos destacados.</div><% } %>
+<section class="panel">
+  <div class="panel-body" style="padding-top:1.25rem">
+    <form method="post" action="<%= partner ? `/admin/parceiros/${partner.id}` : '/admin/parceiros' %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid">
+        <%- field('name', 'Nome do estabelecimento', { required: true, full: true, help: 'Aparece para o cliente na página: “Você chegou por indicação de…”.' }) %>
+        <%- field('document', 'CNPJ ou CPF', { optional: true }) %>
+        <%- field('city', 'Cidade', { optional: true }) %>
+        <%- field('address', 'Endereço', { optional: true, full: true, autocomplete: 'street-address' }) %>
+        <%- field('contact_name', 'Responsável', { optional: true }) %>
+        <%- field('phone', 'Telefone / WhatsApp', { optional: true, type: 'tel', placeholder: '(19) 99999-9999' }) %>
+        <%- field('email', 'E-mail', { optional: true, type: 'email', help: 'Usado como login na área do parceiro.' }) %>
+        <%- field('pix_key', 'Chave PIX para comissões', { optional: true }) %>
+        <%- field('notes', 'Observações internas', { optional: true, full: true, textarea: true }) %>
+      </div>
+      <div class="form-actions">
+        <button class="btn" type="submit"><%= partner ? 'Salvar alterações' : 'Cadastrar e gerar QR Code' %></button>
+        <a class="btn btn-ghost" href="<%= partner ? `/admin/parceiros/${partner.id}` : '/admin/parceiros' %>">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</section>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,7 @@
+<%- include('../partials/public-top') %>
+<h1><%= title %></h1>
+<p><%= message %></p>
+<p style="display:flex;gap:.5rem;flex-wrap:wrap">
+  <% if (user) { %><a class="btn" href="<%= user.role === 'parceiro' ? '/parceiro' : '/admin' %>">Voltar ao painel</a><% } else { %><a class="btn" href="/">Ir para a página inicial</a><% } %>
+</p>
+<%- include('../partials/public-bottom') %>

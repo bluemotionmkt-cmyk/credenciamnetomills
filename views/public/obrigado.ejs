@@ -1,0 +1,6 @@
+<%- include('../partials/public-top') %>
+<div class="success-mark" style="width:56px;height:56px;border-radius:50%;background:var(--c-green-50);color:var(--c-green);display:grid;place-items:center;margin-bottom:1rem"><%- icon('check', 28) %></div>
+<h1>Recebemos seu contato<%= firstName ? `, ${firstName}` : '' %>.</h1>
+<p>Um consultor da Doctor Prime vai falar com você pelo WhatsApp no horário escolhido.</p>
+<p><a class="btn btn-ghost" href="/">Voltar para a página</a></p>
+<%- include('../partials/public-bottom') %>

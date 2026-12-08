@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<%- include('../partials/head') %>
+<meta name="description" content="Fale com um consultor da Doctor Prime e conheça a assinatura para você e sua família.">
+<meta name="theme-color" content="#0E2A47">
+<link rel="stylesheet" href="/css/lp.css?v=<%= assetV %>">
+</head>
+<% const v = values || {}; const err = errors || {}; const hasErrors = Object.keys(err).length > 0; %>
+<body data-ref="<%= attribution ? attribution.token || '' : '' %>" data-ref-at="<%= attribution ? Date.parse(attribution.at) : '' %>" data-ref-days="<%= attributionDays %>">
+
+<main>
+  <section class="hero2 hero-<%= hero.type %><%= hero.poster || hero.type === 'video' ? '' : ' no-img' %>" id="topo" aria-labelledby="titulo" style="--ov: <%= heroOverlay %>">
+    <div class="hero-media" aria-hidden="true">
+      <% if (hero.poster) { %><img class="hero-poster" src="<%= hero.poster %>"<% if (hero.posterSmall) { %> data-fallback="<%= hero.posterSmall %>"<% } %> alt="" fetchpriority="high" decoding="async"><% } %>
+      <% if (hero.type === 'video') { %><video class="hero-vid" src="<%= hero.video %>" muted loop playsinline autoplay preload="auto"<% if (hero.image) { %> poster="<%= hero.image %>"<% } %>></video><% } %>
+      <% if (hero.type === 'youtube') { %><div class="hero-yt" data-yt="<%= hero.yt %>"></div><% } %>
+    </div>
+    <div class="wrap hero2-top">
+      <a href="/" aria-label="Doctor Prime — início"><img src="/img/logo-white.svg?v=<%= assetV %>" alt="Doctor Prime" width="173" height="44"></a>
+      <% if (whatsapp) { %>
+        <a class="btn btn-glass" href="https://wa.me/<%= whatsapp %>?text=<%= encodeURIComponent('Olá! Vim pela página da Doctor Prime e quero saber mais sobre a assinatura.') %>" target="_blank" rel="noopener"><%- icon('chat') %>WhatsApp</a>
+      <% } %>
+    </div>
+    <div class="wrap hero2-body">
+      <% if (attribution) { %>
+        <p class="ref-tag"><%- icon('pin', 16) %><span>Você chegou por indicação de <strong><%= attribution.partnerName %></strong></span></p>
+      <% } %>
+      <h1 id="titulo"><%= settings.lp_headline %></h1>
+      <a class="btn btn-red btn-hero" href="#video"><%= settings.lp_hero_button %><%- icon('down', 20) %></a>
+    </div>
+    <a class="hero2-cue" href="#video" aria-label="Ir para a próxima seção"><%- icon('down', 22) %></a>
+  </section>
+
+  <section class="lp-video" id="video" aria-labelledby="t-video">
+    <div class="wrap">
+      <header class="lp-head reveal">
+        <p class="eyebrow">Assista</p>
+        <h2 class="title" id="t-video">Conheça a Doctor Prime</h2>
+      </header>
+      <div class="video-card reveal">
+        <div class="video-frame">
+          <%- include('../partials/video-embed', { v: video, title: 'Vídeo de apresentação da Doctor Prime', placeholder: 'Vídeo de apresentação' }) %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <% if (settings.lp_subtitle) { %>
+  <section class="lp-phrase" id="frase">
+    <div class="wrap"><p class="reveal"><%= settings.lp_subtitle %></p></div>
+  </section>
+  <% } %>
+
+  <section class="lp-dep" id="depoimentos" aria-labelledby="t-dep">
+    <div class="wrap">
+      <header class="lp-head reveal">
+        <p class="eyebrow">Depoimentos</p>
+        <h2 class="title" id="t-dep">Quem já é cliente</h2>
+      </header>
+      <div class="dep-grid<%= vertical ? ' is-vertical' : '' %>">
+        <% testimonials.forEach((t, i) => { %>
+          <figure class="dep reveal" style="--d: <%= i * 90 %>ms">
+            <div class="video-frame dep-frame">
+              <%- include('../partials/video-embed', { v: t.embed, title: 'Depoimento' + (t.name ? ' de ' + t.name : ''), placeholder: 'Depoimento ' + (i + 1) }) %>
+            </div>
+            <% if (t.name || t.role) { %>
+              <figcaption><%= t.name %><% if (t.role) { %><span><%= t.role %></span><% } %></figcaption>
+            <% } %>
+          </figure>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-form" id="contato" aria-labelledby="t-contato">
+    <div class="wrap lp-form-grid">
+      <div class="lp-form-copy reveal">
+        <p class="eyebrow">Contato</p>
+        <h2 class="title" id="t-contato">Fale com um consultor</h2>
+        <p class="sub">Deixe seu contato. Retornamos no horário que você escolher, sem compromisso.</p>
+        <ul class="lp-points">
+          <li><%- icon('chat', 18) %><span>Um consultor fala com você pelo WhatsApp ou por telefone</span></li>
+          <li><%- icon('clock', 18) %><span>Você escolhe o melhor horário para o contato</span></li>
+          <li><%- icon('shield', 18) %><span>Seus dados ficam protegidos, conforme a LGPD</span></li>
+        </ul>
+      </div>
+      <div class="form-card reveal" style="--d: 90ms">
+        <div id="form-area">
+          <div class="flash flash-erro form-alert<%= hasErrors ? ' show' : '' %>" id="form-alert" role="alert"><%= hasErrors ? 'Confira os campos destacados.' : '' %></div>
+          <form id="lead-form" method="post" action="/lead" novalidate>
+            <input type="hidden" name="started_at" value="<%= Date.now() %>">
+            <input type="hidden" name="ref" value="">
+            <input type="hidden" name="ref_ts" value="">
+            <div class="hp" aria-hidden="true"><label>Site <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+            <div class="field<%= err.name ? ' has-error' : '' %>">
+              <label for="f-name">Nome completo</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" required maxlength="120" value="<%= v.name || '' %>" aria-describedby="e-name">
+              <span class="field-error" id="e-name"><%= err.name || '' %></span>
+            </div>
+            <div class="field<%= err.phone ? ' has-error' : '' %>">
+              <label for="f-phone">WhatsApp</label>
+              <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(19) 99999-9999" required maxlength="20" value="<%= v.phone || '' %>" aria-describedby="e-phone">
+              <span class="field-error" id="e-phone"><%= err.phone || '' %></span>
+            </div>
+            <div class="field<%= err.email ? ' has-error' : '' %>">
+              <label for="f-email">E-mail</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="160" value="<%= v.email || '' %>" aria-describedby="e-email">
+              <span class="field-error" id="e-email"><%= err.email || '' %></span>
+            </div>
+            <div class="field">
+              <label for="f-city">Cidade <span class="opt">(opcional)</span></label>
+              <input id="f-city" name="city" type="text" autocomplete="address-level2" maxlength="80" value="<%= v.city || '' %>">
+            </div>
+            <fieldset class="field<%= err.interest ? ' has-error' : '' %>" style="border:0;padding:0;margin:0 0 1rem">
+              <legend class="label" style="padding:0;font-weight:600;font-size:.9rem;color:var(--c-navy-900);margin-bottom:.35rem">Para quem é a assinatura?</legend>
+              <div class="choice-group">
+                <% for (const [key, label] of Object.entries(h.INTEREST)) { %>
+                  <label class="choice"><input type="radio" name="interest" value="<%= key %>"<%= v.interest === key ? ' checked' : '' %> required><span><%= label %></span></label>
+                <% } %>
+              </div>
+              <span class="field-error" id="e-interest"><%= err.interest || '' %></span>
+            </fieldset>
+            <div class="field">
+              <label for="f-time">Melhor horário para o contato</label>
+              <select id="f-time" name="best_time">
+                <% for (const [key, label] of Object.entries(h.BEST_TIME)) { %>
+                  <option value="<%= key %>"<%= (v.best_time || 'qualquer') === key ? ' selected' : '' %>><%= label %></option>
+                <% } %>
+              </select>
+            </div>
+            <div class="field<%= err.consent ? ' has-error' : '' %>">
+              <label class="check"><input type="checkbox" name="consent" value="1" required<%= v.consent ? ' checked' : '' %>>
+                <span>Autorizo a Doctor Prime a entrar em contato comigo por WhatsApp, telefone ou e-mail sobre a assinatura, conforme a <a href="/privacidade" target="_blank">Política de privacidade</a>.</span></label>
+              <span class="field-error" id="e-consent"><%= err.consent || '' %></span>
+            </div>
+            <div class="field">
+              <label class="check"><input type="checkbox" name="marketing" value="1"<%= v.marketing ? ' checked' : '' %>>
+                <span>Quero receber novidades da Doctor Prime.</span></label>
+            </div>
+            <button class="btn btn-red btn-block" type="submit">Quero receber contato</button>
+            <p class="form-note">Usamos seus dados apenas para este atendimento. Você pode pedir a exclusão a qualquer momento.</p>
+          </form>
+        </div>
+        <div id="form-success" class="success" hidden tabindex="-1">
+          <div class="success-mark"><%- icon('check', 26) %></div>
+          <h2>Recebemos seu contato<span data-first-name></span>.</h2>
+          <p>Um consultor da Doctor Prime vai falar com você pelo WhatsApp no horário escolhido.</p>
+          <% if (whatsapp) { %><a class="btn btn-ghost" href="https://wa.me/<%= whatsapp %>" target="_blank" rel="noopener"><%- icon('chat') %>Prefiro chamar agora</a><% } %>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="lp-foot">
+  <div class="wrap">
+    <div class="lp-foot-brand">
+      <img src="/img/logo-white.svg?v=<%= assetV %>" alt="Doctor Prime" width="133" height="34">
+      <span>© <%= new Date().getFullYear() %> <%= settings.company_legal_name %></span>
+    </div>
+    <nav aria-label="Links do rodapé">
+      <a href="/privacidade">Política de privacidade</a>
+      <a href="/entrar">Área do parceiro</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="cookie-bar" id="cookie-bar" role="region" aria-label="Aviso de cookies">
+  <p>Usamos cookies essenciais para identificar o estabelecimento que indicou você, por até <%= attributionDays %> dias. <a href="/privacidade#cookies">Saiba mais</a></p>
+  <button class="btn btn-sm" type="button" id="cookie-ok">Entendi</button>
+</div>
+
+<script src="/js/lp.js?v=<%= assetV %>" defer></script>
+</body>
+</html>

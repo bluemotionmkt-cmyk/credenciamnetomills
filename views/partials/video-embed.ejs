@@ -1,0 +1,13 @@
+<%# Player de vídeo. YouTube abre como capa + botão (carrega o player só no clique, a página fica leve). %>
+<% if (v && v.yt) { %>
+  <a class="yt" href="<%= v.watch %>" target="_blank" rel="noopener" data-embed="<%= v.src %>&autoplay=1" aria-label="Assistir ao vídeo: <%= title %>">
+    <img src="<%= v.thumb %>" data-fallback="<%= v.thumbSmall %>" alt="" loading="lazy" decoding="async">
+    <span class="yt-play" aria-hidden="true"><svg viewBox="0 0 68 48" width="68" height="48"><path d="M66.5 7.7c-.8-2.9-2.5-5.4-5.4-6.2C55.8.1 34 0 34 0S12.2.1 6.9 1.6c-3 .8-4.6 3.3-5.4 6.2C.1 13 0 24 0 24s.1 11 1.5 16.3c.8 2.9 2.5 5.4 5.4 6.2C12.2 47.9 34 48 34 48s21.8-.1 27.1-1.6c3-.8 4.6-3.3 5.4-6.2C67.9 35 68 24 68 24s-.1-11-1.5-16.3z" fill="#f00"/><path d="M45 24 27 14v20" fill="#fff"/></svg></span>
+  </a>
+<% } else if (v && v.type === 'iframe') { %>
+  <iframe src="<%= v.src %>" title="<%= title %>" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+<% } else if (v && v.type === 'video') { %>
+  <video src="<%= v.src %>" controls playsinline preload="metadata"></video>
+<% } else { %>
+  <div class="video-placeholder"><div><span class="vp-icon"><%- icon('play', 34) %></span><strong>Vídeo em breve</strong><% if (demo) { %><span class="small"><%= placeholder %>: cadastre o link em Configurações › Landing page.</span><% } %></div></div>
+<% } %>

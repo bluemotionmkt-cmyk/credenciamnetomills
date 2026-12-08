@@ -1,0 +1,132 @@
+<%- include('../partials/admin-top') %>
+<% const anon = !!lead.anonymized_at; const converted = lead.status === 'convertido'; %>
+<header class="main-head">
+  <div>
+    <a class="crumb" href="/admin/leads">Leads</a>
+    <h1><%= lead.name %></h1>
+  </div>
+  <div class="actions"><span class="badge b-<%= lead.status %>" style="font-size:.9rem;padding:.3rem .8rem"><%= h.LEAD_STATUS[lead.status] %></span></div>
+</header>
+
+<div class="grid-2">
+  <div>
+    <% if (!anon) { %>
+    <section class="panel">
+      <div class="panel-head"><h2>Andamento comercial</h2><p>Ao marcar Convertido, a conversão é registrada e, se o lead veio de um parceiro, a comissão de <%= h.money(commissionValue) %> é gerada automaticamente como pendente.</p></div>
+      <div class="panel-body">
+        <form method="post" action="/admin/leads/<%= lead.id %>/status" id="status-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <fieldset style="border:0;padding:0;margin:0">
+            <legend class="visually-hidden">Status do lead</legend>
+            <div class="status-picker">
+              <% for (const [k, l] of Object.entries(h.LEAD_STATUS)) { %>
+                <label><input type="radio" name="status" value="<%= k %>"<%= lead.status === k ? ' checked' : '' %>><span><%= l %></span></label>
+              <% } %>
+            </div>
+          </fieldset>
+          <div class="conv-fields" id="conv-fields"<%= converted ? '' : ' hidden' %>>
+            <div class="form-grid">
+              <div class="field"><label for="contract_ref">Nº do contrato / assinatura <span class="opt">(opcional)</span></label><input id="contract_ref" name="contract_ref" type="text" maxlength="80" value="<%= lead.contract_ref || '' %>"></div>
+              <div class="field"><label for="plan">Plano contratado <span class="opt">(opcional)</span></label><input id="plan" name="plan" type="text" maxlength="80" value="<%= lead.plan || '' %>"></div>
+              <div class="field"><label for="converted_at">Data do fechamento</label><input id="converted_at" name="converted_at" type="date" value="<%= lead.converted_at && !lead.conversion_canceled_at ? h.localDate(new Date(lead.converted_at)) : h.localDate() %>"></div>
+            </div>
+            <% if (!lead.partner_id) { %><p class="notice" style="margin-top:0">Este lead não veio de um parceiro: a conversão é registrada, mas nenhuma comissão é gerada.</p><% } %>
+          </div>
+          <div class="field"><label for="st-note">Observação <span class="opt">(opcional)</span></label><textarea id="st-note" name="note" maxlength="1000" placeholder="Ex.: cliente pediu retorno na sexta à tarde"></textarea></div>
+          <button class="btn" type="submit">Salvar andamento</button>
+        </form>
+      </div>
+    </section>
+    <% } %>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Observações e histórico</h2></div>
+      <% if (!anon) { %>
+      <div class="panel-body">
+        <form method="post" action="/admin/leads/<%= lead.id %>/notas">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field"><label for="note" class="visually-hidden">Nova observação</label><textarea id="note" name="note" required maxlength="2000" placeholder="Registre uma conversa, objeção ou combinado com o cliente"></textarea></div>
+          <button class="btn btn-ghost btn-sm" type="submit">Registrar observação</button>
+        </form>
+      </div>
+      <% } %>
+      <ol class="timeline">
+        <% const labels = { criacao: 'Lead recebido', nota: 'Observação', status: 'Status alterado', reenvio: 'Formulário reenviado', conversao: 'Convertido', anonimizacao: 'Dados anonimizados' }; %>
+        <% for (const e of events) { %>
+          <li class="t-<%= e.type %>">
+            <div class="when"><%= h.fmtDateTime(e.created_at) %><%= e.user_name ? ` por ${e.user_name}` : '' %></div>
+            <div class="what"><%= labels[e.type] %><% if (e.type === 'status') { %>: <%= h.LEAD_STATUS[e.from_status] %> para <%= h.LEAD_STATUS[e.to_status] %><% } %></div>
+            <% if (e.body) { %><div class="body"><%= e.body %></div><% } %>
+          </li>
+        <% } %>
+      </ol>
+    </section>
+  </div>
+
+  <div>
+    <section class="panel">
+      <div class="panel-head"><h2>Dados do lead</h2></div>
+      <div class="panel-body">
+        <dl class="facts">
+          <dt>WhatsApp</dt><dd><% if (anon) { %>—<% } else { %><a href="https://wa.me/55<%= lead.phone %>" target="_blank" rel="noopener"><%= h.fmtPhone(lead.phone) %></a><% } %></dd>
+          <dt>E-mail</dt><dd><% if (lead.email) { %><a href="mailto:<%= lead.email %>"><%= lead.email %></a><% } else { %>—<% } %></dd>
+          <dt>Cidade</dt><dd><%= lead.city || '—' %></dd>
+          <dt>Interesse</dt><dd><%= h.INTEREST[lead.interest] || '—' %></dd>
+          <dt>Melhor horário</dt><dd><%= h.BEST_TIME[lead.best_time] || '—' %></dd>
+          <dt>Recebido em</dt><dd><%= h.fmtDateTime(lead.created_at) %></dd>
+          <dt>Envios</dt><dd><%= lead.submissions %></dd>
+          <dt>Novidades</dt><dd><%= lead.marketing_opt_in ? 'Aceita receber' : 'Não aceita' %></dd>
+          <dt>Consentimento</dt><dd><%= h.fmtDateTime(lead.consent_at) %> (texto <%= lead.consent_version %>)</dd>
+        </dl>
+        <% if (lead.message) { %><p class="small" style="margin:1rem 0 0;white-space:pre-wrap"><%= lead.message %></p><% } %>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Origem</h2></div>
+      <div class="panel-body">
+        <dl class="facts">
+          <dt>Parceiro</dt><dd><% if (lead.partner_id) { %><a href="/admin/parceiros/<%= lead.partner_id %>"><%= lead.partner_name %></a><% } else { %>Acesso direto<% } %></dd>
+          <% if (lead.partner_id) { %>
+            <dt>QR Code</dt><dd><%= lead.qr_label || '—' %></dd>
+            <dt>Identificado por</dt><dd><%= h.SOURCE_LABEL[lead.attribution_source] || lead.attribution_source %></dd>
+            <dt>Primeiro acesso</dt><dd><%= h.fmtDateTime(lead.attributed_at) %></dd>
+          <% } %>
+        </dl>
+      </div>
+    </section>
+
+    <% if (lead.conversion_id && !lead.conversion_canceled_at) { %>
+    <section class="panel">
+      <div class="panel-head"><h2>Conversão</h2></div>
+      <div class="panel-body">
+        <dl class="facts">
+          <dt>Fechado em</dt><dd><%= h.fmtDate(lead.converted_at) %></dd>
+          <dt>Contrato</dt><dd><%= lead.contract_ref || '—' %></dd>
+          <dt>Plano</dt><dd><%= lead.plan || '—' %></dd>
+          <% if (lead.commission_id) { %>
+            <dt>Comissão</dt><dd><%= h.money(lead.amount_cents) %> <span class="badge b-<%= lead.commission_status %>"><%= h.COMMISSION_STATUS[lead.commission_status] %></span></dd>
+          <% } %>
+        </dl>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (user.role === 'admin' && !anon) { %>
+    <section class="panel">
+      <details class="more" style="border-top:0">
+        <summary>Pedido do titular (LGPD)</summary>
+        <div class="panel-body">
+          <p class="small">Se a pessoa pedir a exclusão dos dados, anonimize o lead. Nome, telefone, e-mail, cidade e observações são apagados. Origem, status e comissões continuam nos números.</p>
+          <form method="post" action="/admin/leads/<%= lead.id %>/anonimizar">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="field"><label for="confirm">Digite ANONIMIZAR para confirmar</label><input id="confirm" name="confirm" type="text" autocomplete="off" required pattern="ANONIMIZAR"></div>
+            <button class="btn btn-danger-ghost btn-sm" type="submit">Anonimizar dados pessoais</button>
+          </form>
+        </div>
+      </details>
+    </section>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,52 @@
+<%- include('../partials/admin-top') %>
+<header class="main-head">
+  <div><h1>Leads</h1></div>
+  <div class="actions">
+    <% if (user.role === 'admin') { %><a class="btn btn-ghost" href="/admin/leads.csv<%= qs ? `?${qs}` : '' %>"><%- icon('download') %>Exportar CSV</a><% } %>
+  </div>
+</header>
+
+<section class="panel">
+  <form class="filters" method="get" action="/admin/leads">
+    <div class="field wide"><label for="q">Buscar</label><input id="q" name="q" type="search" value="<%= filters.q %>" placeholder="Nome, e-mail, telefone ou parceiro"></div>
+    <div class="field"><label for="status">Status</label>
+      <select id="status" name="status"><option value="">Todos</option>
+        <% for (const [k, l] of Object.entries(h.LEAD_STATUS)) { %><option value="<%= k %>"<%= filters.status === k ? ' selected' : '' %>><%= l %></option><% } %>
+      </select></div>
+    <div class="field"><label for="partner">Parceiro de origem</label>
+      <select id="partner" name="partner"><option value="">Todos</option><option value="direto"<%= filters.partner === 'direto' ? ' selected' : '' %>>Acesso direto</option>
+        <% for (const p of partnerList) { %><option value="<%= p.id %>"<%= String(filters.partner) === String(p.id) ? ' selected' : '' %>><%= p.name %><%= p.status === 'inativo' ? ' (inativo)' : '' %></option><% } %>
+      </select></div>
+    <div class="field"><label for="from">De</label><input id="from" name="from" type="date" value="<%= filters.from %>"></div>
+    <div class="field"><label for="to">Até</label><input id="to" name="to" type="date" value="<%= filters.to %>"></div>
+    <div class="go"><button class="btn" type="submit">Filtrar</button><% if (qs) { %><a class="btn btn-ghost" href="/admin/leads">Limpar</a><% } %></div>
+  </form>
+  <% if (!rows.length) { %>
+    <div class="panel-empty"><%= qs ? 'Nenhum lead encontrado com esses filtros.' : 'Nenhum lead ainda. Eles aparecem aqui assim que alguém preencher o formulário da página.' %></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Lead</th><th>WhatsApp</th><th>Parceiro de origem</th><th>Recebido em</th><th>Status</th></tr></thead>
+    <tbody>
+    <% for (const l of rows) { %>
+      <tr>
+        <td><a class="row-link" href="/admin/leads/<%= l.id %>"><%= l.name %></a><span class="sub"><%= l.email || '' %></span></td>
+        <td class="num"><%= l.anonymized_at ? '—' : h.fmtPhone(l.phone) %></td>
+        <td><%= l.partner_name || 'Acesso direto' %></td>
+        <td><%= h.fmtDateTime(l.created_at) %><% if (l.submissions > 1) { %><span class="sub"><%= l.submissions %> envios</span><% } %></td>
+        <td><span class="badge b-<%= l.status %>"><%= h.LEAD_STATUS[l.status] %></span></td>
+      </tr>
+    <% } %>
+    </tbody>
+  </table></div>
+  <div class="pager">
+    <span><%= h.num(total) %> <%= total === 1 ? 'lead' : 'leads' %></span>
+    <span style="display:flex;gap:.4rem;align-items:center">
+      <% const link = (p) => `/admin/leads?${qs ? qs + '&' : ''}page=${p}`; %>
+      <% if (page > 1) { %><a class="btn btn-ghost btn-sm" href="<%= link(page - 1) %>">Anterior</a><% } %>
+      <span>Página <%= page %> de <%= pages %></span>
+      <% if (page < pages) { %><a class="btn btn-ghost btn-sm" href="<%= link(page + 1) %>">Próxima</a><% } %>
+    </span>
+  </div>
+  <% } %>
+</section>
+<%- include('../partials/admin-bottom') %>

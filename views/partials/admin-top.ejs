@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<%- include('head') %>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/css/app.css?v=<%= assetV %>">
+</head>
+<body class="app">
+<a class="visually-hidden" href="#conteudo">Ir para o conteúdo</a>
+<div class="shell">
+  <aside class="side">
+    <div class="side-brand">
+      <a href="/admin" aria-label="Doctor Prime — visão geral"><img src="/img/logo-white.svg?v=<%= assetV %>" alt="Doctor Prime" width="141" height="36"></a>
+      <form class="mobile-out" method="post" action="/sair"><button class="link-btn small" type="submit">Sair</button></form>
+    </div>
+    <nav class="side-nav" aria-label="Menu do painel">
+      <% const isAdmin = user.role === 'admin';
+         const items = [
+           ['/admin', 'overview', 'Visão geral', true],
+           ['/admin/parceiros', 'store', 'Parceiros', true],
+           ['/admin/leads', 'leads', 'Leads', true],
+           ['/admin/comissoes', 'wallet', 'Comissões', isAdmin],
+           ['/admin/relatorios', 'chart', 'Relatórios', true],
+           ['/admin/configuracoes', 'settings', 'Configurações', isAdmin],
+           ['/admin/usuarios', 'users', 'Usuários', isAdmin],
+         ];
+         for (const [href, ic, label, show] of items) { if (!show) continue;
+           const current = href === '/admin' ? path === '/admin' || path === '/admin/' : path.startsWith(href); %>
+        <a href="<%= href %>"<% if (current) { %> aria-current="page"<% } %>><%- icon(ic) %><span><%= label %></span></a>
+      <% } %>
+    </nav>
+    <div class="side-user">
+      <strong><%= user.name %></strong>
+      <span><%= h.ROLE_LABEL[user.role] %></span>
+      <div style="display:flex;gap:1rem;margin-top:.6rem">
+        <a href="/admin/conta" style="color:inherit">Minha conta</a>
+        <form method="post" action="/sair"><button class="link-btn" type="submit">Sair</button></form>
+      </div>
+    </div>
+  </aside>
+  <main class="main" id="conteudo">
+    <% if (baseUrlIsLocal) { %><div class="flash flash-erro" role="alert"><strong>Os QR Codes estão apontando para <%= baseUrl %>.</strong> Na Railway, gere o domínio público (Settings › Networking › Generate Domain) ou crie a variável PUBLIC_BASE_URL. Não imprima totens antes de corrigir.</div><% } %>
+    <%- include('flash') %>

@@ -1,0 +1,171 @@
+<%- include('../partials/admin-top') %>
+<% const isAdmin = user.role === 'admin';
+   const device = (ua) => /iphone|ipad/i.test(ua || '') ? 'iPhone/iPad' : /android/i.test(ua || '') ? 'Android' : /windows/i.test(ua || '') ? 'Windows' : /mac os/i.test(ua || '') ? 'Mac' : 'Outro'; %>
+<header class="main-head">
+  <div>
+    <a class="crumb" href="/admin/parceiros">Parceiros</a>
+    <h1><%= partner.name %></h1>
+  </div>
+  <div class="actions">
+    <span class="badge b-<%= partner.status %>" style="align-self:center"><%= partner.status === 'ativo' ? 'Ativo' : 'Inativo' %></span>
+    <% if (isAdmin) { %>
+      <a class="btn btn-ghost" href="/admin/parceiros/<%= partner.id %>/editar">Editar dados</a>
+      <form method="post" action="/admin/parceiros/<%= partner.id %>/status" data-confirm="<%= partner.status === 'ativo' ? 'Desativar este parceiro? Os QR Codes deixam de atribuir novos leads e o acesso dele é bloqueado.' : '' %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="status" value="<%= partner.status === 'ativo' ? 'inativo' : 'ativo' %>">
+        <button class="btn <%= partner.status === 'ativo' ? 'btn-danger-ghost' : '' %>" type="submit"><%= partner.status === 'ativo' ? 'Desativar' : 'Reativar' %></button>
+      </form>
+    <% } %>
+  </div>
+</header>
+
+<dl class="kpis k6">
+  <div class="kpi"><dt>Acessos pelo QR</dt><dd><%= h.num(kpis.visits) %><small><%= h.num(kpis.visitors) %> visitantes únicos</small></dd></div>
+  <div class="kpi"><dt>Leads</dt><dd><%= h.num(kpis.leads) %><small><%= h.pct(kpis.leads, kpis.visitors) %> dos visitantes</small></dd></div>
+  <div class="kpi"><dt>Conversões</dt><dd><%= h.num(kpis.conversions) %><small><%= h.pct(kpis.conversions, kpis.leads) %> dos leads</small></dd></div>
+  <div class="kpi accent"><dt>Comissão acumulada</dt><dd><%= h.money(kpis.commissions.acumulada) %></dd></div>
+  <div class="kpi"><dt>A pagar</dt><dd><%= h.money(kpis.commissions.pendente + kpis.commissions.aprovada) %><small><%= h.money(kpis.commissions.aprovada) %> já aprovados</small></dd></div>
+  <div class="kpi"><dt>Pagas</dt><dd><%= h.money(kpis.commissions.paga) %></dd></div>
+</dl>
+
+<div class="grid-2">
+  <section class="panel" id="qrcodes">
+    <div class="panel-head"><h2>QR Codes</h2><p>PNG em 2400 px e SVG vetorial, prontos para gráfica. Cada QR leva para a página da Doctor Prime e identifica este parceiro.</p></div>
+    <div class="panel-body">
+      <% if (partner.status !== 'ativo') { %><div class="notice">Parceiro inativo: as leituras destes QR Codes levam à página, mas não atribuem leads.</div><% } %>
+      <div class="qr-list">
+        <% for (const q of qrs) { %>
+          <article class="qr-card<%= q.active ? '' : ' off' %>">
+            <h3><span><%= q.label %></span><span class="badge b-<%= q.active ? 'ativo' : 'inativo' %>"><%= q.active ? 'Ativo' : 'Desativado' %></span></h3>
+            <img src="<%= q.dataUrl %>" alt="QR Code <%= q.label %> de <%= partner.name %>" width="220" height="220">
+            <div class="url"><%= q.url %></div>
+            <div class="small muted" style="text-align:center"><%= h.num(q.visits) %> acessos, <%= h.num(q.leads) %> leads</div>
+            <div class="row">
+              <a class="btn btn-sm" href="/admin/qrcodes/<%= q.id %>/png"><%- icon('download', 16) %>PNG</a>
+              <a class="btn btn-sm" href="/admin/qrcodes/<%= q.id %>/svg"><%- icon('download', 16) %>SVG</a>
+              <a class="btn btn-sm btn-ghost" href="/admin/qrcodes/<%= q.id %>/imprimir" target="_blank"><%- icon('print', 16) %>Arte A5</a>
+            </div>
+            <% if (isAdmin) { %>
+              <form method="post" action="/admin/qrcodes/<%= q.id %>/status" style="text-align:center" data-confirm="<%= q.active ? 'Desativar este QR Code? Totens já impressos com ele deixam de atribuir leads a este parceiro.' : '' %>">
+                <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="active" value="<%= q.active ? '0' : '1' %>">
+                <button class="link-btn small muted" type="submit"><%= q.active ? 'Desativar este QR Code' : 'Reativar' %></button>
+              </form>
+            <% } %>
+          </article>
+        <% } %>
+      </div>
+      <% if (isAdmin) { %>
+        <form method="post" action="/admin/parceiros/<%= partner.id %>/qrcodes" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin-top:1.25rem">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field" style="margin:0;flex:1 1 200px"><label for="qr-label">Gerar outro QR Code</label><input id="qr-label" name="label" type="text" maxlength="60" placeholder="Ex.: Balcão, Vitrine, Totem 2"></div>
+          <button class="btn btn-ghost" type="submit"><%- icon('qr', 16) %>Gerar QR Code</button>
+        </form>
+        <p class="help" style="margin-top:.5rem">Use um QR por ponto de exposição para saber qual local gera mais acessos.</p>
+      <% } %>
+    </div>
+  </section>
+
+  <div>
+    <section class="panel">
+      <div class="panel-head"><h2>Dados do parceiro</h2></div>
+      <div class="panel-body">
+        <dl class="facts">
+          <dt>Responsável</dt><dd><%= partner.contact_name || '—' %></dd>
+          <dt>Telefone</dt><dd><%= partner.phone ? h.fmtPhone(partner.phone) : '—' %></dd>
+          <dt>E-mail</dt><dd><%= partner.email || '—' %></dd>
+          <dt>CNPJ/CPF</dt><dd><%= partner.document || '—' %></dd>
+          <dt>Endereço</dt><dd><%= [partner.address, partner.city].filter(Boolean).join(', ') || '—' %></dd>
+          <dt>Chave PIX</dt><dd><%= partner.pix_key || '—' %></dd>
+          <dt>Cadastrado em</dt><dd><%= h.fmtDate(partner.created_at) %></dd>
+        </dl>
+        <% if (partner.notes) { %><p class="small" style="margin:1rem 0 0;white-space:pre-wrap"><%= partner.notes %></p><% } %>
+      </div>
+    </section>
+
+    <section class="panel" id="acesso">
+      <div class="panel-head"><h2>Acesso à área do parceiro</h2><p>O parceiro vê apenas os próprios números, QR Codes e comissões.</p></div>
+      <div class="panel-body">
+        <% if (access.length) { const a = access[0]; %>
+          <dl class="facts">
+            <dt>Login</dt><dd><%= a.email %></dd>
+            <dt>Último acesso</dt><dd><%= a.last_login_at ? h.fmtDateTime(a.last_login_at) : 'Ainda não entrou' %></dd>
+          </dl>
+          <% if (isAdmin) { %>
+          <form method="post" action="/admin/parceiros/<%= partner.id %>/acesso" style="margin-top:1rem" data-confirm="Gerar uma nova senha provisória? A senha atual deixa de funcionar.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-ghost btn-sm" type="submit">Gerar nova senha</button>
+          </form>
+          <% } %>
+        <% } else if (isAdmin) { %>
+          <form method="post" action="/admin/parceiros/<%= partner.id %>/acesso">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="field"><label for="acc-email">E-mail de login</label><input id="acc-email" name="email" type="email" required value="<%= partner.email || '' %>"></div>
+            <button class="btn btn-sm" type="submit">Criar acesso</button>
+            <p class="help" style="margin-top:.5rem">Uma senha provisória é exibida uma única vez. No primeiro acesso o parceiro define a própria senha.</p>
+          </form>
+        <% } else { %>
+          <p class="muted small" style="margin:0">Sem acesso criado.</p>
+        <% } %>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>Últimos 30 dias</h2><div class="legend"><span><i style="background:var(--c-navy-500)"></i>Leads</span><span><i style="background:var(--c-red)"></i>Conversões</span></div></div>
+  <div class="panel-body"><%- chart %></div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Leads deste parceiro</h2><a class="btn btn-ghost btn-sm" href="/admin/leads?partner=<%= partner.id %>">Ver todos</a></div>
+  <% if (!leadRows.length) { %><div class="panel-empty">Nenhum lead deste parceiro ainda.</div><% } else { %>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Lead</th><th>Recebido em</th><th>Status</th></tr></thead>
+    <tbody><% for (const l of leadRows) { %>
+      <tr><td><a class="row-link" href="/admin/leads/<%= l.id %>"><%= l.name %></a></td><td><%= h.fmtDateTime(l.created_at) %></td><td><span class="badge b-<%= l.status %>"><%= h.LEAD_STATUS[l.status] %></span></td></tr>
+    <% } %></tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<% if (isAdmin) { %>
+<section class="panel">
+  <div class="panel-head"><h2>Comissões</h2><a class="btn btn-ghost btn-sm" href="/admin/comissoes?partner=<%= partner.id %>">Gerenciar</a></div>
+  <% if (!commissionRows.length) { %><div class="panel-empty">Nenhuma comissão. Ela é gerada quando um lead deste parceiro é marcado como Convertido.</div><% } else { %>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Lead</th><th>Convertido em</th><th>Contrato</th><th class="r">Valor</th><th>Status</th></tr></thead>
+    <tbody><% for (const c of commissionRows) { %>
+      <tr><td><a class="row-link" href="/admin/leads/<%= c.lead_id %>">#<%= c.lead_id %> <%= c.lead_name %></a></td><td><%= h.fmtDate(c.converted_at) %></td><td><%= c.contract_ref || '—' %></td>
+        <td class="r"><%= h.money(c.amount_cents) %></td><td><span class="badge b-<%= c.status %>"><%= h.COMMISSION_STATUS[c.status] %></span></td></tr>
+    <% } %></tbody>
+  </table></div>
+  <% } %>
+  <% if (paymentRows.length) { %>
+    <details class="more"><summary>Pagamentos realizados (<%= paymentRows.length %>)</summary>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Data</th><th>Forma</th><th>Comprovante</th><th class="r">Valor</th></tr></thead>
+      <tbody><% for (const p of paymentRows) { %><tr><td><%= h.fmtDate(p.paid_at) %></td><td><%= p.method %></td><td><%= p.reference || '—' %></td><td class="r"><%= h.money(p.amount_cents) %></td></tr><% } %></tbody></table></div>
+    </details>
+  <% } %>
+</section>
+<% } %>
+
+<section class="panel">
+  <div class="panel-head"><h2>Histórico de acessos</h2><p>Leituras mais recentes dos QR Codes deste parceiro.</p></div>
+  <% if (!visits.length) { %><div class="panel-empty">Nenhuma leitura registrada ainda.</div><% } else { %>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Data e hora</th><th>QR Code</th><th>Aparelho</th><th>Visitante</th></tr></thead>
+    <tbody><% for (const v of visits) { %>
+      <tr><td><%= h.fmtDateTime(v.created_at) %></td><td><%= v.label || '—' %></td><td><%= device(v.user_agent) %></td><td><%= v.is_unique ? 'Primeiro acesso' : 'Retorno' %></td></tr>
+    <% } %></tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<% if (isAdmin && canDelete) { %>
+  <form method="post" action="/admin/parceiros/<%= partner.id %>/excluir" data-confirm="Excluir definitivamente este parceiro e seus QR Codes?">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-danger-ghost btn-sm" type="submit">Excluir parceiro</button>
+    <span class="help">&nbsp;Disponível apenas enquanto não houver acessos, leads ou comissões.</span>
+  </form>
+<% } %>
+<%- include('../partials/admin-bottom') %>

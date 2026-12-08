@@ -1,0 +1,16 @@
+<%- include('../partials/admin-top') %>
+<header class="main-head"><div><h1>Minha conta</h1></div></header>
+<section class="panel" style="max-width:520px">
+  <div class="panel-head"><h2>Alterar senha</h2><% if (user.must_change_password) { %><p>Você entrou com uma senha provisória. Crie uma senha própria para continuar.</p><% } %></div>
+  <div class="panel-body">
+    <% if (error) { %><div class="flash flash-erro" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/admin/conta">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="current">Senha atual</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="password">Nova senha</label><input id="password" name="password" type="password" autocomplete="new-password" required minlength="10"><span class="help">Mínimo de 10 caracteres, com letras e números.</span></div>
+      <div class="field"><label for="confirm">Repita a nova senha</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" required></div>
+      <button class="btn" type="submit">Salvar nova senha</button>
+    </form>
+  </div>
+</section>
+<%- include('../partials/admin-bottom') %>
